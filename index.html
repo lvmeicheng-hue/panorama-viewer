@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>望京SOHO - 360° 实景指引</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
+    <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #000;
+            overflow: hidden;
+        }
+        #panorama { width: 100vw; height: 100vh; }
+
+        /* Top navigation bar */
+        .nav-bar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 1000;
+            background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 100%);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nav-bar .back-btn {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border: none;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nav-bar .title {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+        .nav-bar .subtitle {
+            color: rgba(255,255,255,0.7);
+            font-size: 12px;
+            margin-left: auto;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+
+        /* T1 Entrance highlight hotspot */
+        .hotspot-entrance {
+            position: relative;
+            cursor: pointer;
+        }
+        .hotspot-entrance .entrance-marker {
+            width: 160px;
+            background: linear-gradient(135deg, #1a73e8 0%, #4fc3f7 100%);
+            border-radius: 12px;
+            padding: 10px 16px;
+            box-shadow: 0 4px 20px rgba(26, 115, 232, 0.5), 0 0 40px rgba(79, 195, 247, 0.3);
+            animation: entrance-pulse 2s ease-in-out infinite;
+            transform: translate(-50%, -50%);
+        }
+        .hotspot-entrance .entrance-text {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: 4px;
+            line-height: 1.4;
+        }
+        .hotspot-entrance .entrance-sub {
+            color: rgba(255,255,255,0.9);
+            font-size: 11px;
+            text-align: center;
+            margin-top: 2px;
+        }
+        .hotspot-entrance .entrance-arrow {
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 12px solid #1a73e8;
+            animation: arrow-bounce 1.5s ease-in-out infinite;
+        }
+        @keyframes entrance-pulse {
+            0%, 100% { box-shadow: 0 4px 20px rgba(26, 115, 232, 0.5), 0 0 40px rgba(79, 195, 247, 0.3); }
+            50% { box-shadow: 0 4px 30px rgba(26, 115, 232, 0.8), 0 0 60px rgba(79, 195, 247, 0.5); }
+        }
+        @keyframes arrow-bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(6px); }
+        }
+
+        /* Building name hotspots */
+        .hotspot-building {
+            transform: translate(-50%, -50%);
+        }
+        .hotspot-building .building-tag {
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            padding: 6px 14px;
+            white-space: nowrap;
+        }
+        .hotspot-building .building-name {
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 2px;
+        }
+        .hotspot-building .building-desc {
+            color: rgba(255,255,255,0.7);
+            font-size: 10px;
+            text-align: center;
+            margin-top: 2px;
+        }
+
+        /* Highlight glow ring for T1 entrance - BLUE BOLD */
+        .hotspot-glow {
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        .hotspot-glow .glow-ring {
+            width: 120px;
+            height: 80px;
+            border: 4px solid rgba(26, 115, 232, 0.9);
+            border-radius: 8px;
+            box-shadow: 0 0 24px rgba(26, 115, 232, 0.5), inset 0 0 24px rgba(26, 115, 232, 0.12);
+            animation: glow-pulse 2s ease-in-out infinite;
+            transition: width 0.1s, height 0.1s, border-width 0.1s;
+        }
+        @keyframes glow-pulse {
+            0%, 100% {
+                border-color: rgba(26, 115, 232, 0.9);
+                box-shadow: 0 0 24px rgba(26, 115, 232, 0.5), inset 0 0 24px rgba(26, 115, 232, 0.12);
+            }
+            50% {
+                border-color: rgba(79, 195, 247, 1);
+                box-shadow: 0 0 36px rgba(79, 195, 247, 0.7), inset 0 0 36px rgba(79, 195, 247, 0.18);
+            }
+        }
+
+        /* Direction hint glows - left and right edge */
+        .direction-hint {
+            position: fixed;
+            top: 0;
+            width: 80px;
+            height: 100vh;
+            z-index: 900;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .direction-hint.visible {
+            opacity: 1;
+        }
+        .direction-hint-right {
+            right: 0;
+            background: linear-gradient(270deg,
+                rgba(26, 115, 232, 0.45) 0%,
+                rgba(26, 115, 232, 0.15) 40%,
+                rgba(26, 115, 232, 0) 100%);
+        }
+        .direction-hint-left {
+            left: 0;
+            background: linear-gradient(90deg,
+                rgba(26, 115, 232, 0.45) 0%,
+                rgba(26, 115, 232, 0.15) 40%,
+                rgba(26, 115, 232, 0) 100%);
+        }
+        /* Arrow icon inside the glow */
+        .direction-hint .hint-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .direction-hint-right .hint-arrow {
+            right: 10px;
+            animation: hint-arrow-right 1.2s ease-in-out infinite;
+        }
+        .direction-hint-left .hint-arrow {
+            left: 10px;
+            animation: hint-arrow-left 1.2s ease-in-out infinite;
+        }
+        .hint-arrow svg {
+            width: 28px;
+            height: 28px;
+            fill: #fff;
+            filter: drop-shadow(0 0 6px rgba(26, 115, 232, 0.8));
+        }
+        .hint-arrow .hint-label {
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+            writing-mode: vertical-rl;
+            letter-spacing: 2px;
+        }
+        @keyframes hint-arrow-right {
+            0%, 100% { transform: translateY(-50%) translateX(0); }
+            50% { transform: translateY(-50%) translateX(6px); }
+        }
+        @keyframes hint-arrow-left {
+            0%, 100% { transform: translateY(-50%) translateX(0); }
+            50% { transform: translateY(-50%) translateX(-6px); }
+        }
+
+        /* Bottom info card */
+        .info-card {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            max-width: 420px;
+            width: calc(100% - 40px);
+        }
+        .info-card .icon-circle {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1a73e8, #4fc3f7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .info-card .icon-circle svg {
+            width: 22px; height: 22px;
+            fill: #fff;
+        }
+        .info-card .info-text {
+            flex: 1;
+        }
+        .info-card .info-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+        .info-card .info-desc {
+            font-size: 12px;
+            color: #666;
+            margin-top: 2px;
+        }
+        .info-card .go-btn {
+            background: linear-gradient(135deg, #1a73e8, #4fc3f7);
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* Hide default pannellum controls and hotspot icons for custom hotspots */
+        .pnlm-controls-container { display: none !important; }
+        .pnlm-hotspot .pnlm-sprite { display: none !important; }
+        .pnlm-hotspot { background: none !important; width: auto !important; height: auto !important; }
+
+        /* Drag hint */
+        .drag-hint {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 999;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 16px 28px;
+            color: #fff;
+            font-size: 14px;
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 1s ease;
+        }
+        .drag-hint.hidden { opacity: 0; }
+        .drag-hint svg {
+            width: 24px; height: 24px;
+            vertical-align: middle;
+            margin-right: 8px;
+            fill: #fff;
+        }
+
+        /* Large ground navigation arrow */
+        .hotspot-big-arrow {
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        .hotspot-big-arrow .big-arrow-wrap {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            animation: big-arrow-float 1.8s ease-in-out infinite;
+        }
+        .hotspot-big-arrow .big-arrow-svg {
+            width: 80px;
+            height: 80px;
+            filter: drop-shadow(0 0 16px rgba(26, 115, 232, 0.8))
+                    drop-shadow(0 0 40px rgba(26, 115, 232, 0.4));
+        }
+        .hotspot-big-arrow .big-arrow-label {
+            margin-left: 8px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.6), 0 0 20px rgba(26, 115, 232, 0.5);
+            white-space: nowrap;
+        }
+        @keyframes big-arrow-float {
+            0%, 100% { transform: translateX(0); opacity: 0.85; }
+            50% { transform: translateX(10px); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top nav bar -->
+    <div class="nav-bar">
+        <button class="back-btn" onclick="history.back()">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="title">望京SOHO T1 商业入口</span>
+        <span class="subtitle">360° 实景指引</span>
+    </div>
+
+    <!-- Panorama container -->
+    <div id="panorama"></div>
+
+    <!-- Direction hint overlays -->
+    <div class="direction-hint direction-hint-right" id="hintRight">
+        <div class="hint-arrow">
+            <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+            <span class="hint-label">入口方向</span>
+        </div>
+    </div>
+    <div class="direction-hint direction-hint-left" id="hintLeft">
+        <div class="hint-arrow">
+            <svg viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"/></svg>
+            <span class="hint-label">入口方向</span>
+        </div>
+    </div>
+
+    <!-- Drag hint -->
+    <div class="drag-hint" id="dragHint">
+        <svg viewBox="0 0 24 24"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
+        拖拽画面查看全景
+    </div>
+
+    <!-- Bottom info card -->
+    <div class="info-card">
+        <div class="icon-circle">
+            <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        </div>
+        <div class="info-text">
+            <div class="info-title">T1 商业入口</div>
+            <div class="info-desc">从此入口进入可到达二层店铺</div>
+        </div>
+        <button class="go-btn" onclick="lookAtEntrance()">查看入口</button>
+    </div>
+
+    <script>
+        // T1 entrance target yaw
+        const ENTRANCE_YAW = 46.8;
+        // Base sizes for glow ring at hfov=100
+        const BASE_HFOV = 100;
+        const BASE_RING_W = 120;
+        const BASE_RING_H = 80;
+        const BASE_BORDER = 4;
+
+        const viewer = pannellum.viewer('panorama', {
+            type: 'equirectangular',
+            panorama: 'panorama.jpg',
+            autoLoad: true,
+            compass: false,
+            showZoomCtrl: false,
+            showFullscreenCtrl: false,
+            mouseZoom: true,
+            keyboardZoom: false,
+            friction: 0.15,
+            minHfov: 50,
+            maxHfov: 120,
+            hfov: 100,
+            minPitch: -50,
+            maxPitch: 80,
+            yaw: 47,
+            pitch: 5,
+            hotSpotDebug: false,
+
+            hotSpots: [
+                // T1 Entrance glow ring (on the sign) - moved UP
+                {
+                    pitch: 8,
+                    yaw: ENTRANCE_YAW,
+                    type: 'info',
+                    createTooltipFunc: createGlowHotspot,
+                    createTooltipArgs: {}
+                },
+                // "从此进入" label (above the entrance) - moved UP
+                {
+                    pitch: 15,
+                    yaw: ENTRANCE_YAW,
+                    type: 'info',
+                    createTooltipFunc: createEntranceHotspot,
+                    createTooltipArgs: {}
+                },
+                // T3 building label (leftmost) - lowered to main view
+                {
+                    pitch: 30,
+                    yaw: -83,
+                    type: 'info',
+                    createTooltipFunc: createBuildingHotspot,
+                    createTooltipArgs: { name: 'T3', desc: '望京SOHO' }
+                },
+                // T2 building label - lowered to main view
+                {
+                    pitch: 28,
+                    yaw: 8,
+                    type: 'info',
+                    createTooltipFunc: createBuildingHotspot,
+                    createTooltipArgs: { name: 'T2', desc: '望京SOHO' }
+                },
+                // T1 building label (right) - lowered to main view
+                {
+                    pitch: 30,
+                    yaw: 62,
+                    type: 'info',
+                    createTooltipFunc: createBuildingHotspot,
+                    createTooltipArgs: { name: 'T1', desc: '望京SOHO' }
+                },
+                // ONE large ground arrow pointing toward T1 entrance
+                {
+                    pitch: -12,
+                    yaw: 30,
+                    type: 'info',
+                    createTooltipFunc: createBigArrow,
+                    createTooltipArgs: {}
+                }
+            ]
+        });
+
+        // Hotspot creation functions
+        function createEntranceHotspot(hotSpotDiv, args) {
+            hotSpotDiv.classList.add('hotspot-entrance');
+            hotSpotDiv.innerHTML = `
+                <div class="entrance-marker">
+                    <div class="entrance-text">从此进入</div>
+                    <div class="entrance-sub">T1 商业入口 ▸ 二层店铺</div>
+                    <div class="entrance-arrow"></div>
+                </div>
+            `;
+        }
+
+        function createGlowHotspot(hotSpotDiv, args) {
+            hotSpotDiv.classList.add('hotspot-glow');
+            hotSpotDiv.innerHTML = '<div class="glow-ring" id="glowRing"></div>';
+        }
+
+        function createBuildingHotspot(hotSpotDiv, args) {
+            hotSpotDiv.classList.add('hotspot-building');
+            hotSpotDiv.innerHTML = `
+                <div class="building-tag">
+                    <div class="building-name">${args.name}</div>
+                    <div class="building-desc">${args.desc}</div>
+                </div>
+            `;
+        }
+
+        function createBigArrow(hotSpotDiv, args) {
+            hotSpotDiv.classList.add('hotspot-big-arrow');
+            hotSpotDiv.innerHTML = '<div class="big-arrow-wrap">' +
+                '<svg class="big-arrow-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+                '<defs><linearGradient id="arrowGrad" x1="0%" y1="0%" x2="100%" y2="0%">' +
+                '<stop offset="0%" style="stop-color:#4fc3f7;stop-opacity:1"/>' +
+                '<stop offset="100%" style="stop-color:#1a73e8;stop-opacity:1"/>' +
+                '</linearGradient></defs>' +
+                '<path d="M5 35 L50 35 L50 15 L95 50 L50 85 L50 65 L5 65 Z" fill="url(#arrowGrad)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+                '</svg>' +
+                '<div class="big-arrow-label">T1 入口</div>' +
+                '</div>';
+        }
+
+        // Look at entrance function
+        function lookAtEntrance() {
+            viewer.lookAt(5, 47, 80, 1000);
+        }
+
+        // ============================================
+        // Scale glow ring with zoom level
+        // ============================================
+        function updateGlowRingScale() {
+            var ring = document.getElementById('glowRing');
+            if (!ring) return;
+            var hfov = viewer.getHfov();
+            var scale = BASE_HFOV / hfov;
+            ring.style.width = (BASE_RING_W * scale) + 'px';
+            ring.style.height = (BASE_RING_H * scale) + 'px';
+            ring.style.borderWidth = Math.max(2, BASE_BORDER * scale) + 'px';
+        }
+
+        // ============================================
+        // Direction hints: show glow on left/right edge
+        // when T1 entrance is off-screen
+        // ============================================
+        var hintRight = document.getElementById('hintRight');
+        var hintLeft = document.getElementById('hintLeft');
+
+        function normalizeAngle(a) {
+            // Normalize angle to [-180, 180]
+            while (a > 180) a -= 360;
+            while (a < -180) a += 360;
+            return a;
+        }
+
+        function updateDirectionHints() {
+            var currentYaw = viewer.getYaw();
+            var hfov = viewer.getHfov();
+            var halfFov = hfov / 2;
+
+            // Calculate angle difference (how far entrance is from center of view)
+            var diff = normalizeAngle(ENTRANCE_YAW - currentYaw);
+
+            // Entrance is visible if within half the field of view (with margin)
+            var visibleMargin = halfFov * 0.75;
+
+            if (diff > visibleMargin) {
+                // Entrance is to the RIGHT of current view
+                hintRight.classList.add('visible');
+                hintLeft.classList.remove('visible');
+            } else if (diff < -visibleMargin) {
+                // Entrance is to the LEFT of current view
+                hintLeft.classList.add('visible');
+                hintRight.classList.remove('visible');
+            } else {
+                // Entrance is visible in current view
+                hintRight.classList.remove('visible');
+                hintLeft.classList.remove('visible');
+            }
+        }
+
+        // Update on every render frame
+        function onRenderFrame() {
+            updateGlowRingScale();
+            updateDirectionHints();
+            requestAnimationFrame(onRenderFrame);
+        }
+        requestAnimationFrame(onRenderFrame);
+
+        // Hide drag hint after first interaction
+        var hintShown = true;
+        document.getElementById('panorama').addEventListener('mousedown', hideDragHint);
+        document.getElementById('panorama').addEventListener('touchstart', hideDragHint);
+        function hideDragHint() {
+            if (hintShown) {
+                document.getElementById('dragHint').classList.add('hidden');
+                hintShown = false;
+                setTimeout(function() {
+                    document.getElementById('dragHint').style.display = 'none';
+                }, 1000);
+            }
+        }
+
+        // Auto-hide hint after 3 seconds
+        setTimeout(function() { hideDragHint(); }, 3000);
+    </script>
+</body>
+</html>
